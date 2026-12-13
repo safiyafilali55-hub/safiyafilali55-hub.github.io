@@ -28,7 +28,7 @@ createParticles();
 openButton.addEventListener('click', () => {
   if (opening.classList.contains('is-opening')) return;
   // Start the linked track from the envelope click without showing a separate song page.
-  songPlayer.src = 'https://www.youtube.com/embed/w8lhtvgKoyU?autoplay=1&playsinline=1&rel=0';
+  songPlayer.src = 'https://www.tiktok.com/player/v1/7645678687748132114?autoplay=1&loop=1&controls=0&music_info=0&description=0';
   opening.classList.add('is-opening');
   window.setTimeout(() => {
     opening.classList.add('is-closing');
