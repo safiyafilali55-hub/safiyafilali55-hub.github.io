@@ -4,7 +4,9 @@ const invitation = document.getElementById('invitation');
 const openButton = document.getElementById('openInvitation');
 const particleField = document.querySelector('.particle-field');
 const songPlayer = document.getElementById('songPlayer');
+const soundButton = document.getElementById('soundButton');
 let songPlayRequested = false;
+let songIsPlaying = false;
 
 // TikTok's official player accepts play commands through postMessage.
 function playTikTokSong() {
@@ -17,8 +19,18 @@ function playTikTokSong() {
 }
 window.addEventListener('message', (event) => {
   if (event.origin !== 'https://www.tiktok.com') return;
-  const message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+  let message = event.data;
+  try { if (typeof message === 'string') message = JSON.parse(message); } catch { return; }
   if (message?.['x-tiktok-player'] && message.type === 'onPlayerReady') playTikTokSong();
+  if (message?.['x-tiktok-player'] && message.type === 'onStateChange') {
+    songIsPlaying = message.value === 1;
+    soundButton.innerHTML = songIsPlaying ? '♫ <span>Sound on</span>' : '♫ <span>Sound</span>';
+    soundButton.setAttribute('aria-label', songIsPlaying ? 'Pause wedding music' : 'Play wedding music');
+  }
+});
+soundButton.addEventListener('click', () => {
+  songPlayRequested = true;
+  songPlayer.contentWindow?.postMessage({ type: songIsPlaying ? 'pause' : 'play', value: '', 'x-tiktok-player': true }, '*');
 });
 
 // Add a handful of light petals and gold flecks to the opening scene.
@@ -45,6 +57,7 @@ openButton.addEventListener('click', () => {
   if (opening.classList.contains('is-opening')) return;
   // Use the envelope click as the play gesture; keep the TikTok video hidden.
   songPlayRequested = true;
+  soundButton.hidden = false;
   playTikTokSong();
   opening.classList.add('is-opening');
   window.setTimeout(() => {
