@@ -4,6 +4,22 @@ const invitation = document.getElementById('invitation');
 const openButton = document.getElementById('openInvitation');
 const particleField = document.querySelector('.particle-field');
 const songPlayer = document.getElementById('songPlayer');
+let songPlayRequested = false;
+
+// TikTok's official player accepts play commands through postMessage.
+function playTikTokSong() {
+  if (!songPlayRequested || !songPlayer.contentWindow) return;
+  songPlayer.contentWindow.postMessage({
+    type: 'play',
+    value: '',
+    'x-tiktok-player': true
+  }, '*');
+}
+window.addEventListener('message', (event) => {
+  if (event.origin !== 'https://www.tiktok.com') return;
+  const message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+  if (message?.['x-tiktok-player'] && message.type === 'onPlayerReady') playTikTokSong();
+});
 
 // Add a handful of light petals and gold flecks to the opening scene.
 function createParticles() {
@@ -27,8 +43,9 @@ createParticles();
 // Animate the envelope, then reveal and enable the invitation page.
 openButton.addEventListener('click', () => {
   if (opening.classList.contains('is-opening')) return;
-  // Start the linked track from the envelope click without showing a separate song page.
-  songPlayer.src = 'https://www.tiktok.com/player/v1/7645678687748132114?autoplay=1&loop=1&controls=0&music_info=0&description=0';
+  // Use the envelope click as the play gesture; keep the TikTok video hidden.
+  songPlayRequested = true;
+  playTikTokSong();
   opening.classList.add('is-opening');
   window.setTimeout(() => {
     opening.classList.add('is-closing');
