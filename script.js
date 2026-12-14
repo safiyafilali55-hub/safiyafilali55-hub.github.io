@@ -5,32 +5,36 @@ const openButton = document.getElementById('openInvitation');
 const particleField = document.querySelector('.particle-field');
 const songPlayer = document.getElementById('songPlayer');
 const soundButton = document.getElementById('soundButton');
+let weddingSongPlayer;
 let songPlayRequested = false;
 let songIsPlaying = false;
 
-// TikTok's official player accepts play commands through postMessage.
-function playTikTokSong() {
-  if (!songPlayRequested || !songPlayer.contentWindow) return;
-  songPlayer.contentWindow.postMessage({
-    type: 'play',
-    value: '',
-    'x-tiktok-player': true
-  }, '*');
-}
-window.addEventListener('message', (event) => {
-  if (event.origin !== 'https://www.tiktok.com') return;
-  let message = event.data;
-  try { if (typeof message === 'string') message = JSON.parse(message); } catch { return; }
-  if (message?.['x-tiktok-player'] && message.type === 'onPlayerReady') playTikTokSong();
-  if (message?.['x-tiktok-player'] && message.type === 'onStateChange') {
-    songIsPlaying = message.value === 1;
-    soundButton.innerHTML = songIsPlaying ? '♫ <span>Sound on</span>' : '♫ <span>Sound</span>';
-    soundButton.setAttribute('aria-label', songIsPlaying ? 'Pause wedding music' : 'Play wedding music');
-  }
-});
-soundButton.addEventListener('click', () => {
+// Initialize YouTube's player API so the invitation can control this song.
+window.onYouTubeIframeAPIReady = () => {
+  weddingSongPlayer = new YT.Player(songPlayer.id, {
+    events: {
+      onReady: (event) => {
+        if (songPlayRequested) event.target.playVideo();
+      },
+      onStateChange: (event) => {
+        songIsPlaying = event.data === YT.PlayerState.PLAYING;
+        soundButton.innerHTML = songIsPlaying ? '♫ <span>Sound on</span>' : '♫ <span>Sound</span>';
+        soundButton.setAttribute('aria-label', songIsPlaying ? 'Pause wedding music' : 'Play wedding music');
+      }
+    }
+  });
+};
+const youtubeApi = document.createElement('script');
+youtubeApi.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(youtubeApi);
+
+function playWeddingSong() {
   songPlayRequested = true;
-  songPlayer.contentWindow?.postMessage({ type: songIsPlaying ? 'pause' : 'play', value: '', 'x-tiktok-player': true }, '*');
+  if (weddingSongPlayer?.playVideo) weddingSongPlayer.playVideo();
+}
+soundButton.addEventListener('click', () => {
+  if (songIsPlaying) weddingSongPlayer?.pauseVideo();
+  else playWeddingSong();
 });
 
 // Add a handful of light petals and gold flecks to the opening scene.
@@ -55,10 +59,9 @@ createParticles();
 // Animate the envelope, then reveal and enable the invitation page.
 openButton.addEventListener('click', () => {
   if (opening.classList.contains('is-opening')) return;
-  // Use the envelope click as the play gesture; keep the TikTok video hidden.
-  songPlayRequested = true;
+  // Opening the invitation is the visitor's gesture to start the selected zaffa.
+  playWeddingSong();
   soundButton.hidden = false;
-  playTikTokSong();
   opening.classList.add('is-opening');
   window.setTimeout(() => {
     opening.classList.add('is-closing');
